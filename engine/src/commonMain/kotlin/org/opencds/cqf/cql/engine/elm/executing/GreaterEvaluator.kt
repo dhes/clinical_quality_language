@@ -76,15 +76,21 @@ object GreaterEvaluator {
         } else if (left is String && right is String) {
             return (left.value.compareTo(right.value) > 0).toCqlBoolean()
         } else if (left is Interval && right is Integer) {
-            if (InEvaluator.`in`(right, left, null, state)?.value == true) {
-                return null
-            }
-            return ((left.start as Integer).value.compareTo(right.value) > 0).toCqlBoolean()
+            val low = (left.start as Integer).value
+            val high = (left.end as Integer).value
+            return when {
+                low > right.value -> true
+                high <= right.value -> false
+                else -> null
+            }?.toCqlBoolean()
         } else if (left is Integer && right is Interval) {
-            if (InEvaluator.`in`(left, right, null, state)?.value == true) {
-                return null
-            }
-            return (left.value.compareTo((right.end as Integer).value) > 0).toCqlBoolean()
+            val low = (right.start as Integer).value
+            val high = (right.end as Integer).value
+            return when {
+                left.value > high -> true
+                left.value <= low -> false
+                else -> null
+            }?.toCqlBoolean()
         }
 
         throw InvalidOperatorArgument(

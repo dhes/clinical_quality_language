@@ -57,10 +57,22 @@ object GreaterOrEqualEvaluator {
             return (if (i == null) null else i >= 0)?.toCqlBoolean()
         } else if (left is String && right is String) {
             return (left.value.compareTo(right.value) >= 0).toCqlBoolean()
-        } else if (
-            (left is Interval && right is Integer) || (left is Integer && right is Interval)
-        ) {
-            return GreaterEvaluator.greater(left, right, state)
+        } else if (left is Interval && right is Integer) {
+            val low = (left.start as Integer).value
+            val high = (left.end as Integer).value
+            return when {
+                low >= right.value -> true
+                high < right.value -> false
+                else -> null
+            }?.toCqlBoolean()
+        } else if (left is Integer && right is Interval) {
+            val low = (right.start as Integer).value
+            val high = (right.end as Integer).value
+            return when {
+                left.value >= high -> true
+                left.value < low -> false
+                else -> null
+            }?.toCqlBoolean()
         }
 
         throw InvalidOperatorArgument(
